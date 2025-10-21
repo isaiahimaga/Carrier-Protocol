@@ -1,0 +1,224 @@
+# Logistics DAO Governance Contract
+
+A decentralized autonomous organization (DAO) smart contract built on the Stacks blockchain for managing logistics operations, provider ratings, and collaborative decision-making.
+
+## Table of Contents
+- [Overview](#overview)
+- [Features](#features)
+- [Contract Architecture](#contract-architecture)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Functions Reference](#functions-reference)
+- [Security Features](#security-features)
+
+## Overview
+The Logistics DAO Governance Contract enables decentralized management of logistics operations through a voting-based governance system. Members can create proposals, vote on decisions, and manage logistics providers with transparent reputation tracking.
+
+## Features
+###  Governance System
+- **Proposal Creation**: Members can create proposals for various logistics decisions
+- **Weighted Voting**: Configurable voting power per member
+- **Quorum Requirements**: Proposals require minimum participation (default 51%)
+- **Time-Based Voting**: Configurable voting periods (~10 days default)
+
+###  Provider Management
+- **Provider Registration**: Track logistics service providers
+- **Rating System**: 0-100 rating scale for provider performance
+- **Shipment Tracking**: Record completed shipments
+- **Provider Status**: Active/inactive provider management
+
+###  Membership System
+- **Member Management**: Add/remove DAO members
+- **Voting Power**: Adjustable voting weight per member
+- **Reputation Tracking**: Member reputation scores (0-100)
+- **Access Control**: Member-only proposal and voting rights
+
+## Contract Architecture
+
+### Constants
+
+```clarity
+max-proposal-amount: u1000000000000  // Maximum proposal amount
+quorum-percentage: u51               // 51% quorum required
+voting-period: u1440                 // ~10 days in blocks
+```
+
+### Error Codes
+| Code | Error | Description |
+|------|-------|-------------|
+| u100 | err-owner-only | Only contract owner can perform this action |
+| u101 | err-not-member | Address is not a DAO member |
+| u102 | err-already-member | Address is already a member |
+| u103 | err-invalid-proposal | Proposal ID does not exist |
+| u104 | err-already-voted | Member has already voted on this proposal |
+| u105 | err-proposal-expired | Voting period has ended |
+| u106 | err-proposal-not-ended | Voting period still active |
+| u107 | err-insufficient-votes | Quorum not met |
+| u108 | err-proposal-not-passed | Proposal did not pass |
+| u109 | err-already-executed | Proposal already executed |
+| u110 | err-invalid-amount | Invalid amount value |
+| u111 | err-invalid-duration | Invalid duration value |
+| u112 | err-invalid-string | Invalid string input |
+| u113 | err-invalid-rating | Invalid rating value |
+| u114 | err-invalid-recipient | Invalid recipient |
+
+## Installation
+
+### Prerequisites
+
+- [Clarinet](https://github.com/hirosystems/clarinet) installed
+- Node.js and npm (for testing)
+
+### Setup
+
+1. Clone the repository:
+```bash
+git clone <repository-url>
+cd logistics-dao
+```
+
+2. Install dependencies:
+```bash
+npm install
+```
+
+3. Check the contract:
+```bash
+clarinet check
+```
+
+## Usage
+
+### Deploying the Contract
+
+```bash
+clarinet deploy
+```
+
+### Adding Members
+
+Only the contract owner can add members:
+
+```clarity
+(contract-call? .logistics-dao add-member 'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM)
+```
+
+### Creating Proposals
+
+Members can create proposals:
+
+```clarity
+(contract-call? .logistics-dao create-proposal
+  "Upgrade Tracking System"
+  "Proposal to implement real-time GPS tracking for all shipments"
+  "TECHNICAL_UPGRADE"
+  u50000
+  (some 'ST2CY5V39NHDPWSXMW9QDT3HC3GD6Q6XX4CFRK9AG))
+```
+
+### Voting on Proposals
+
+Members vote yes or no:
+
+```clarity
+(contract-call? .logistics-dao vote-on-proposal u1 true)  ;; Vote yes
+(contract-call? .logistics-dao vote-on-proposal u1 false) ;; Vote no
+```
+
+### Finalizing Proposals
+
+After voting period ends:
+
+```clarity
+(contract-call? .logistics-dao finalize-proposal u1)
+```
+
+### Registering as a Provider
+
+```clarity
+(contract-call? .logistics-dao register-provider "FastShip Logistics")
+```
+
+### Updating Provider Ratings
+
+```clarity
+(contract-call? .logistics-dao update-provider-rating 
+  'ST2CY5V39NHDPWSXMW9QDT3HC3GD6Q6XX4CFRK9AG 
+  u95)
+```
+
+### Recording Shipment Completion
+
+```clarity
+(contract-call? .logistics-dao record-shipment-completion 
+  'ST2CY5V39NHDPWSXMW9QDT3HC3GD6Q6XX4CFRK9AG)
+```
+
+## Functions Reference
+### Public Functions
+
+#### Membership Management
+
+- `add-member(principal)` - Add a new DAO member (owner only)
+- `remove-member(principal)` - Remove a DAO member (owner only)
+- `update-voting-power(principal, uint)` - Update member's voting power (owner only)
+
+#### Proposal Management
+
+- `create-proposal(title, description, type, amount, recipient)` - Create a new proposal
+- `vote-on-proposal(proposal-id, vote-yes)` - Vote on an active proposal
+- `finalize-proposal(proposal-id)` - Finalize proposal after voting ends
+
+#### Provider Management
+
+- `register-provider(name)` - Register as a logistics provider
+- `update-provider-rating(provider, rating)` - Update provider rating
+- `record-shipment-completion(provider)` - Record completed shipment
+
+#### Governance Settings
+
+- `update-quorum(percentage)` - Update quorum requirement (owner only)
+- `update-voting-period(blocks)` - Update voting period (owner only)
+
+### Read-Only Functions
+
+- `get-proposal(proposal-id)` - Get proposal details
+- `get-vote(proposal-id, voter)` - Get vote details
+- `is-dao-member(address)` - Check if address is a member
+- `get-member-power(address)` - Get member's voting power
+- `get-member-reputation(address)` - Get member's reputation
+- `get-proposal-count()` - Get total number of proposals
+- `get-member-count()` - Get total number of members
+- `get-quorum-percentage()` - Get current quorum requirement
+- `get-voting-period()` - Get current voting period
+- `get-provider-info(provider)` - Get provider information
+- `get-contract-owner()` - Get contract owner address
+- `get-max-proposal-amount()` - Get maximum proposal amount
+
+## Security Features
+### Input Validation
+
+All user inputs are validated to prevent malicious data:
+
+-  String inputs must be non-empty
+-  Amounts must not exceed maximum limits
+-  Recipients must be valid DAO members
+-  Ratings must be between 0-100
+-  Double-voting prevention
+-  Time-based voting controls
+
+### Access Control
+
+- Contract owner has exclusive rights to:
+  - Add/remove members
+  - Update voting power
+  - Modify governance parameters
+
+- Members only can:
+  - Create proposals
+  - Vote on proposals
+  - Register as providers
+  - Update provider information
+
+### Quorum Requirements
+Proposals must meet minimum participation thresholds to pass, preventing minority decision-making.
